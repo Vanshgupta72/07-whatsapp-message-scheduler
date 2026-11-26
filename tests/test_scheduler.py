@@ -1,0 +1,53 @@
+from datetime import datetime, timedelta
+
+import pytest
+
+from src.config import normalize_phone, parse_schedule
+from src.scheduler import schedule_message
+
+
+def test_normalize_international_phone():
+    assert normalize_phone("+91 98765-43210") == "+919876543210"
+
+
+def test_normalize_local_phone_with_country_code():
+    assert normalize_phone("09876543210", "91") == "+919876543210"
+
+
+def test_reject_local_number_without_country_code():
+    with pytest.raises(ValueError):
+        normalize_phone("9876543210")
+
+
+@pytest.mark.parametrize("value", ["", "+123", "+0123456789", "abc", "+12345678901234567"])
+def test_reject_invalid_phone(value):
+    with pytest.raises(ValueError):
+        normalize_phone(value)
+
+
+def test_parse_future_schedule():
+    now = datetime(2026, 1, 1, 10, 0)
+    assert parse_schedule("2026-01-01 10:05", now) == datetime(2026, 1, 1, 10, 5)
+
+
+def test_reject_schedule_too_soon():
+    now = datetime(2026, 1, 1, 10, 0)
+    with pytest.raises(ValueError):
+        parse_schedule("2026-01-01 10:01", now)
+
+
+def test_sender_called_with_expected_schedule():
+    calls = []
+    future = datetime.now() + timedelta(minutes=5)
+    schedule_message("+919876543210", "Test", future, sender=lambda *a, **k: calls.append((a, k)))
+    assert calls[0][0] == ("+919876543210", "Test", future.hour, future.minute)
+    assert calls[0][1]["wait_time"] == 20
+    assert calls[0][1]["tab_close"] is True
+
+
+def test_empty_message_rejected_before_sender():
+    called = []
+    with pytest.raises(ValueError):
+        schedule_message("+919876543210", "  ", datetime.now() + timedelta(minutes=5),
+                         sender=lambda *a, **k: called.append(True))
+    assert called == []
