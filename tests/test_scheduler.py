@@ -72,3 +72,28 @@ def test_scheduler_rejects_non_datetime_and_timezone_aware_schedule():
                          datetime.now(timezone.utc) + timedelta(minutes=5),
                          sender=fake_sender)
     assert called == []
+
+
+
+def test_scheduler_rejects_message_over_10000_characters_before_sender():
+    called = []
+    with pytest.raises(ValueError, match="10000 characters"):
+        schedule_message(
+            "+919876543210",
+            "x" * 10001,
+            datetime.now() + timedelta(minutes=5),
+            sender=lambda *a, **k: called.append(True),
+        )
+    assert called == []
+
+
+def test_scheduler_requires_two_minute_lead_time():
+    called = []
+    with pytest.raises(ValueError, match="at least 2 minutes"):
+        schedule_message(
+            "+919876543210",
+            "Test",
+            datetime.now() + timedelta(seconds=90),
+            sender=lambda *a, **k: called.append(True),
+        )
+    assert called == []
