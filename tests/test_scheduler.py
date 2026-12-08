@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -50,4 +50,25 @@ def test_empty_message_rejected_before_sender():
     with pytest.raises(ValueError):
         schedule_message("+919876543210", "  ", datetime.now() + timedelta(minutes=5),
                          sender=lambda *a, **k: called.append(True))
+    assert called == []
+
+
+@pytest.mark.parametrize("bad_phone", ["+123", "919876543210", None])
+def test_scheduler_rejects_invalid_phone_before_sender(bad_phone):
+    called = []
+    with pytest.raises(ValueError, match="Phone number"):
+        schedule_message(bad_phone, "Test", datetime.now() + timedelta(minutes=5),
+                         sender=lambda *a, **k: called.append(True))
+    assert called == []
+
+
+def test_scheduler_rejects_non_datetime_and_timezone_aware_schedule():
+    called = []
+    fake_sender = lambda *a, **k: called.append(True)
+    with pytest.raises(ValueError, match="timezone-naive"):
+        schedule_message("+919876543210", "Test", "tomorrow", sender=fake_sender)
+    with pytest.raises(ValueError, match="timezone-naive"):
+        schedule_message("+919876543210", "Test",
+                         datetime.now(timezone.utc) + timedelta(minutes=5),
+                         sender=fake_sender)
     assert called == []
