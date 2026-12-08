@@ -5,7 +5,7 @@ import re
 from datetime import datetime
 from typing import Callable
 
-PHONE_PATTERN = re.compile(r"^\\+[1-9]\\d{7,14}$")
+PHONE_PATTERN = re.compile(r"^\+[1-9]\d{7,14}$")
 
 
 def schedule_message(
