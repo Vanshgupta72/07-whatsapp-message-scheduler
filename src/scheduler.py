@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Callable
 
 PHONE_PATTERN = re.compile(r"^\+[1-9]\d{7,14}$")
@@ -23,10 +23,12 @@ def schedule_message(
         raise ValueError("Phone number must be a valid international number (+ followed by 8–15 digits).")
     if not isinstance(message, str) or not message.strip():
         raise ValueError("Message cannot be empty.")
+    if len(message) > 10_000:
+        raise ValueError("Message must be at most 10000 characters.")
     if not isinstance(scheduled_at, datetime) or scheduled_at.tzinfo is not None:
         raise ValueError("Scheduled time must be a local, timezone-naive datetime.")
-    if scheduled_at <= datetime.now():
-        raise ValueError("Scheduled time must be in the future.")
+    if scheduled_at < datetime.now() + timedelta(minutes=2):
+        raise ValueError("Scheduled time must be at least 2 minutes in the future.")
 
     if sender is None:
         try:
