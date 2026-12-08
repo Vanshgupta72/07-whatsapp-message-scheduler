@@ -1,5 +1,7 @@
 # WhatsApp Message Scheduler
 
+[![CI](https://github.com/Vanshgupta72/07-whatsapp-message-scheduler/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanshgupta72/07-whatsapp-message-scheduler/actions/workflows/ci.yml)
+
 Schedule a WhatsApp message through **WhatsApp Web** using `pywhatkit`.
 
 > **Safety:** The default mode is a dry-run preview. The browser is opened only
