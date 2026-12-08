@@ -1,8 +1,11 @@
 """Safe wrapper around pywhatkit's WhatsApp Web scheduling function."""
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Callable
+
+PHONE_PATTERN = re.compile(r"^\\+[1-9]\\d{7,14}$")
 
 
 def schedule_message(
@@ -16,10 +19,12 @@ def schedule_message(
     This function opens/uses WhatsApp Web and may send a real message.
     Callers must explicitly opt in before invoking it.
     """
-    if not phone.startswith("+"):
-        raise ValueError("Phone number must be in international format.")
-    if not message or not message.strip():
+    if not isinstance(phone, str) or not PHONE_PATTERN.fullmatch(phone):
+        raise ValueError("Phone number must be a valid international number (+ followed by 8–15 digits).")
+    if not isinstance(message, str) or not message.strip():
         raise ValueError("Message cannot be empty.")
+    if not isinstance(scheduled_at, datetime) or scheduled_at.tzinfo is not None:
+        raise ValueError("Scheduled time must be a local, timezone-naive datetime.")
     if scheduled_at <= datetime.now():
         raise ValueError("Scheduled time must be in the future.")
 
