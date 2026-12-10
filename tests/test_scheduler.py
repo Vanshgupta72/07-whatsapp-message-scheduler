@@ -97,3 +97,49 @@ def test_scheduler_requires_two_minute_lead_time():
             sender=lambda *a, **k: called.append(True),
         )
     assert called == []
+
+
+def test_cli_defaults_to_dry_run_without_invoking_sender(monkeypatch, capsys):
+    from src import cli
+
+    calls = []
+    monkeypatch.setattr(cli, "schedule_message", lambda *args, **kwargs: calls.append(args))
+    future = (datetime.now() + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M")
+
+    result = cli.main(["--to", "+919876543210", "--message", "Preview only", "--at", future])
+
+    output = capsys.readouterr().out
+    assert result == 0
+    assert "DRY RUN" in output
+    assert calls == []
+
+
+def test_cli_requires_exact_send_confirmation(monkeypatch, capsys):
+    from src import cli
+
+    calls = []
+    monkeypatch.setattr(cli, "schedule_message", lambda *args, **kwargs: calls.append(args))
+    monkeypatch.setattr("builtins.input", lambda _prompt: "yes")
+    future = (datetime.now() + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M")
+
+    result = cli.main(["--to", "+919876543210", "--message", "Test", "--at", future, "--send"])
+
+    assert result == 0
+    assert "Cancelled" in capsys.readouterr().out
+    assert calls == []
+
+
+def test_cli_schedules_only_after_exact_send_confirmation(monkeypatch, capsys):
+    from src import cli
+
+    calls = []
+    monkeypatch.setattr(cli, "schedule_message", lambda *args, **kwargs: calls.append(args))
+    monkeypatch.setattr("builtins.input", lambda _prompt: "SEND")
+    future = (datetime.now() + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M")
+
+    result = cli.main(["--to", "+919876543210", "--message", "Authorized test", "--at", future, "--send"])
+
+    assert result == 0
+    assert len(calls) == 1
+    assert calls[0][0] == "+919876543210"
+    assert "not proof of delivery" in capsys.readouterr().out
